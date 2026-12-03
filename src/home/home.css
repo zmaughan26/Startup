@@ -347,6 +347,114 @@
   text-align: center;
 }
 
+.study-room {
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid #edf0f4;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(18, 52, 90, 0.05);
+}
+
+.study-room-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.study-room-header h2 {
+  margin: 0;
+  color: #1d2d43;
+  font-size: 0.9rem;
+}
+
+.study-room-header p,
+.study-room-empty {
+  margin: 5px 0 0;
+  color: #98a3b1;
+  font-size: 0.7rem;
+}
+
+.study-room-status {
+  color: #98a3b1;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.study-room-status.connected {
+  color: #258052;
+}
+
+.study-room-messages {
+  display: grid;
+  gap: 8px;
+  max-height: 220px;
+  margin: 14px 0;
+  overflow-y: auto;
+}
+
+.study-room-message {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 11px;
+  border-radius: 7px;
+  background: #f7f9fc;
+}
+
+.study-room-message p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #334155;
+  font-size: 0.75rem;
+}
+
+.study-room-message time {
+  flex: 0 0 auto;
+  color: #98a3b1;
+  font-size: 0.62rem;
+}
+
+.study-room-error {
+  margin: 8px 0;
+  color: #a12622;
+  font-size: 0.72rem;
+}
+
+.study-room-form {
+  display: flex;
+  gap: 8px;
+}
+
+.study-room-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #e2e7ee;
+  border-radius: 7px;
+  color: #334155;
+  font: inherit;
+  font-size: 0.72rem;
+}
+
+.study-room-form button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: #12345a;
+  color: #fff;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.study-room-form button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 @media (max-width: 980px) {
   .dashboard-columns {
     grid-template-columns: 1fr;

@@ -129,8 +129,8 @@ For this deliverable I did the following. I checked the box `[x]` and added a de
 For this deliverable I did the following. I checked the box `[x]` and added a description for things I completed.
 
 - [ ] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
-- [ ] **Backend listens for WebSocket connection** - I did not complete this part of the deliverable.
-- [ ] **Frontend makes WebSocket connection** - I did not complete this part of the deliverable.
-- [ ] **Data sent over WebSocket connection** - I did not complete this part of the deliverable.
-- [ ] **WebSocket data displayed** - I did not complete this part of the deliverable.
-- [ ] **Application is fully functional** - I did not complete this part of the deliverable.
+- [x] **Backend listens for WebSocket connection** - The service accepts WebSocket connections at `/ws` and validates incoming chat messages.
+- [x] **Frontend makes WebSocket connection** - The signed-in dashboard connects to the service's study room.
+- [x] **Data sent over WebSocket connection** - Study room messages are broadcast to connected clients in real time.
+- [x] **WebSocket data displayed** - The dashboard displays live messages and connection status.
+- [x] **Application is fully functional** - The WebSocket study room is available alongside the existing assignment tools.

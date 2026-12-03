@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import "./home.css";
 
 export function Home({ username }) {
@@ -11,6 +11,56 @@ export function Home({ username }) {
   const [filter, setFilter] = useState("All");
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState({ name: "", className: "", dueDate: "" });
+  const [chatStatus, setChatStatus] = useState("connecting");
+  const [chatMessages, setChatMessages] = useState([]);
+  const [chatDraft, setChatDraft] = useState("");
+  const [chatError, setChatError] = useState("");
+  const chatSocket = useRef(null);
+
+  useEffect(() => {
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    let webSocket;
+    try {
+      webSocket = new WebSocket(`${protocol}//${window.location.host}/ws`);
+      chatSocket.current = webSocket;
+    } catch {
+      setChatStatus("disconnected");
+      setChatError("Could not connect to the study room.");
+      return undefined;
+    }
+
+    webSocket.addEventListener("open", () => {
+      setChatStatus("connected");
+      setChatError("");
+    });
+    webSocket.addEventListener("message", (event) => {
+      let message;
+      try {
+        message = JSON.parse(event.data);
+      } catch {
+        setChatError("Received an unreadable message from the study room.");
+        return;
+      }
+
+      if (message.type === "chat" && typeof message.text === "string" &&
+        typeof message.timestamp === "string") {
+        setChatMessages((current) => [...current, message].slice(-50));
+        setChatError("");
+      } else if (message.type === "error" && typeof message.error === "string") {
+        setChatError(message.error);
+      }
+    });
+    webSocket.addEventListener("close", () => setChatStatus("disconnected"));
+    webSocket.addEventListener("error", () => {
+      setChatStatus("disconnected");
+      setChatError("Could not connect to the study room.");
+    });
+
+    return () => {
+      chatSocket.current = null;
+      webSocket.close();
+    };
+  }, []);
 
   useEffect(() => {
     let ignore = false;
@@ -153,6 +203,29 @@ export function Home({ username }) {
     } catch (requestError) {
       setError(requestError.message || "Could not delete assignment.");
     }
+  }
+
+  function sendChatMessage(event) {
+    event.preventDefault();
+    const text = chatDraft.trim();
+    if (!text || !webSocketIsConnected()) return;
+
+    try {
+      const socket = chatSocket.current;
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
+        setChatError("The study room connection is not available.");
+        return;
+      }
+      socket.send(JSON.stringify({ type: "chat", text }));
+      setChatDraft("");
+      setChatError("");
+    } catch {
+      setChatError("Could not send your message. Please try again.");
+    }
+  }
+
+  function webSocketIsConnected() {
+    return chatStatus === "connected";
   }
 
   const completedCount = completedAssignments.length;
@@ -346,6 +419,47 @@ export function Home({ username }) {
             <p className="dashboard-motivation"><span>✦</span> I've got this. One small step at a time.</p>
           </aside>
         </div>
+        <section className="study-room" aria-labelledby="study-room-title">
+          <div className="study-room-header">
+            <div>
+              <h2 id="study-room-title">Study room</h2>
+              <p>Share a quick thought with everyone currently in the room.</p>
+            </div>
+            <span className={`study-room-status ${chatStatus}`} role="status">
+              {chatStatus === "connected" ? "Live" : chatStatus === "connecting" ? "Connecting…" : "Offline"}
+            </span>
+          </div>
+          <div className="study-room-messages" aria-live="polite">
+            {chatMessages.length === 0 ? (
+              <p className="study-room-empty">No messages yet. Start the conversation.</p>
+            ) : chatMessages.map((message, index) => (
+              <article className="study-room-message" key={`${message.timestamp}-${index}`}>
+                <p>{message.text}</p>
+                <time dateTime={message.timestamp}>
+                  {new Date(message.timestamp).toLocaleTimeString([], {
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </time>
+              </article>
+            ))}
+          </div>
+          {chatError && <p className="study-room-error" role="alert">{chatError}</p>}
+          <form className="study-room-form" onSubmit={sendChatMessage}>
+            <label className="visually-hidden" htmlFor="study-room-message">Message</label>
+            <input
+              id="study-room-message"
+              maxLength={500}
+              value={chatDraft}
+              onChange={(event) => setChatDraft(event.target.value)}
+              placeholder="Share an update or encouragement…"
+              disabled={!webSocketIsConnected()}
+            />
+            <button type="submit" disabled={!webSocketIsConnected() || !chatDraft.trim()}>
+              Send
+            </button>
+          </form>
+        </section>
         <p className="dashboard-footer">Signed in as {username}</p>
       </section>
     </main>

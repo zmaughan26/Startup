@@ -1,8 +1,10 @@
 const crypto = require('node:crypto');
+const http = require('node:http');
 const path = require('node:path');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const session = require('express-session');
+const { WebSocket, WebSocketServer } = require('ws');
 const {
   ObjectId,
   closeDatabase,
@@ -14,6 +16,8 @@ const {
 
 const port = process.argv.length > 2 ? process.argv[2] : 4000;
 const app = express();
+const server = http.createServer(app);
+const webSocketServer = new WebSocketServer({ noServer: true, maxPayload: 4096 });
 const isProduction = process.env.NODE_ENV === 'production';
 const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const sessionCookieOptions = {
@@ -44,6 +48,65 @@ app.use(session({
   },
 }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+server.on('upgrade', (request, socket, head) => {
+  const pathname = new URL(request.url, 'http://localhost').pathname;
+  if (pathname !== '/ws') {
+    socket.destroy();
+    return;
+  }
+
+  webSocketServer.handleUpgrade(request, socket, head, (webSocket) => {
+    webSocketServer.emit('connection', webSocket, request);
+  });
+});
+
+webSocketServer.on('connection', (webSocket) => {
+  webSocket.on('message', (rawMessage) => {
+    let message;
+    try {
+      message = JSON.parse(rawMessage.toString());
+    } catch {
+      webSocket.send(JSON.stringify({ type: 'error', error: 'Message must be valid JSON.' }));
+      return;
+    }
+
+    if (
+      !message ||
+      typeof message !== 'object' ||
+      Array.isArray(message) ||
+      message.type !== 'chat' ||
+      typeof message.text !== 'string'
+    ) {
+      webSocket.send(JSON.stringify({ type: 'error', error: 'Unsupported message.' }));
+      return;
+    }
+
+    const text = message.text.trim();
+    if (!text || Buffer.byteLength(text, 'utf8') > 500) {
+      webSocket.send(JSON.stringify({
+        type: 'error',
+        error: 'Messages must contain 1–500 bytes of text.',
+      }));
+      return;
+    }
+
+    const chatMessage = JSON.stringify({
+      type: 'chat',
+      text,
+      timestamp: new Date().toISOString(),
+    });
+    webSocketServer.clients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(chatMessage);
+      }
+    });
+  });
+
+  webSocket.on('error', (error) => {
+    console.error('WebSocket connection failed:', error);
+  });
+});
 
 async function requireAuthentication(req, res, next) {
   if (!req.session.userId) {
@@ -350,7 +413,7 @@ app.get('/{*path}', (req, res) => {
 
 connectDatabase()
   .then(() => {
-    app.listen(port, () => {
+    server.listen(port, () => {
       console.log('Connected to MongoDB.');
       console.log(`Listening on port ${port}`);
     });
