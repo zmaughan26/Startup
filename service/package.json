@@ -15,6 +15,7 @@
     "connect-mongo": "^6.0.0",
     "express": "^5.3.0",
     "express-session": "^1.18.2",
+    "ical.js": "^2.2.1",
     "mongodb": "^7.9.0",
     "ws": "^8.23.1"
   }

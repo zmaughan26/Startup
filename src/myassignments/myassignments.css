@@ -97,9 +97,100 @@
 	font-weight: 700;
 }
 
+.calendar-ical-card {
+	display: grid;
+	gap: 12px;
+	margin: 0 0 14px;
+	padding: 14px 16px;
+	border: 1px solid #dbe8f5;
+	border-radius: 10px;
+	background: #fff;
+}
+
+.calendar-ical-card h2 {
+	margin: 0;
+	color: #12345a;
+	font-size: 0.9rem;
+}
+
+.calendar-ical-card p {
+	margin: 4px 0 0;
+	color: #718096;
+	font-size: 0.72rem;
+}
+
+.calendar-ical-form {
+	display: flex;
+	align-items: end;
+	gap: 10px;
+}
+
+.calendar-ical-form label {
+	display: grid;
+	gap: 5px;
+	color: #64748b;
+	font-size: 0.72rem;
+	font-weight: 700;
+}
+
+.calendar-ical-form input {
+	min-width: 0;
+	font: inherit;
+	font-size: 0.72rem;
+}
+
+.calendar-ical-form button,
+.calendar-ical-saved button {
+	min-height: 36px;
+	padding: 0 12px;
+	border: 0;
+	border-radius: 7px;
+	background: #12345a;
+	color: #fff;
+	font: inherit;
+	font-size: 0.72rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.calendar-ical-form button:disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+
+.calendar-ical-saved {
+	display: grid;
+	gap: 10px;
+	color: #52657a;
+	font-size: 0.72rem;
+}
+
+.calendar-ical-feed {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.calendar-ical-saved button {
+	background: #e8f0f8;
+	color: #12345a;
+}
+
+.calendar-ical-card .calendar-ical-status {
+	margin: 0;
+	color: #258052;
+}
+
+.calendar-ical-card .calendar-error {
+	margin: 0;
+	color: #a12622;
+}
+
 .calendar-grid {
 	display: grid;
 	grid-template-columns: repeat(7, minmax(0, 1fr));
+	grid-template-rows: auto repeat(6, 150px);
 	overflow: hidden;
 	border: 1px solid #dbe4ee;
 	border-radius: 12px;
@@ -118,9 +209,20 @@
 }
 
 .calendar-day {
-	min-height: 118px;
+	display: flex;
+	min-height: 0;
+	flex-direction: column;
+	overflow: hidden;
 	padding: 7px;
 	background: #fff;
+}
+
+.calendar-day-entries {
+	flex: 1;
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+	scrollbar-width: thin;
 }
 
 .calendar-day.outside-month {
@@ -157,13 +259,18 @@
 }
 
 .calendar-holiday {
+	overflow: hidden;
 	padding: 5px 6px;
 	background: #edf4fb;
 	color: #2563a6;
 	font-weight: 800;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .calendar-assignment {
+	min-width: 0;
+	overflow: hidden;
 	padding: 5px;
 	border: 1px solid #cbdaf0;
 	background: #f7faff;
@@ -174,14 +281,21 @@
 	display: flex;
 	align-items: flex-start;
 	gap: 5px;
+	min-width: 0;
 	cursor: pointer;
 }
 
 .calendar-assignment-label input {
+	flex: 0 0 auto;
 	width: 13px;
 	height: 13px;
 	margin: 1px 0 0;
 	accent-color: #2563a6;
+}
+
+.calendar-assignment-label > span {
+	flex: 1;
+	min-width: 0;
 }
 
 .calendar-assignment-label strong,
@@ -256,6 +370,11 @@
 	.calendar-add-form h2 {
 		grid-column: 1 / -1;
 	}
+
+	.calendar-ical-form {
+		align-items: stretch;
+		flex-direction: column;
+	}
 }
 
 @media (max-width: 600px) {
@@ -288,6 +407,15 @@
 
 	.calendar-add-form h2 {
 		grid-column: auto;
+	}
+
+	.calendar-ical-saved {
+		justify-content: start;
+	}
+
+	.calendar-ical-feed {
+		align-items: flex-start;
+		flex-direction: column;
 	}
 }
 

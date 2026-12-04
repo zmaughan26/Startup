@@ -19,9 +19,39 @@ const sessionStore = MongoStore.create({
 });
 
 const databasePromise = mongoClientPromise.then(async () => {
+  const icalFeeds = db.collection('icalFeeds');
+  const icalIndexes = await icalFeeds.indexes().catch((error) => {
+    if (error.codeName === 'NamespaceNotFound') return [];
+    throw error;
+  });
+  const uniqueUserIndex = icalIndexes.find(
+    (index) => index.unique && index.key.userId === 1 && Object.keys(index.key).length === 1
+  );
+  if (uniqueUserIndex) {
+    await icalFeeds.dropIndex(uniqueUserIndex.name);
+  }
+
   await Promise.all([
     db.collection('users').createIndex({ usernameKey: 1 }, { unique: true }),
     collection.createIndex({ userId: 1, completed: 1, dueDate: 1 }),
+    collection.createIndex(
+      { userId: 1, icalFeedId: 1, icalEventKey: 1 },
+      {
+        unique: true,
+        partialFilterExpression: {
+          icalFeedId: { $type: 'string' },
+          icalEventKey: { $type: 'string' },
+        },
+      }
+    ),
+    icalFeeds.createIndex({ userId: 1 }),
+    icalFeeds.createIndex(
+      { userId: 1, contentHash: 1 },
+      {
+        unique: true,
+        partialFilterExpression: { contentHash: { $type: 'string' } },
+      }
+    ),
   ]);
   return db;
 });

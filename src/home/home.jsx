@@ -1,6 +1,20 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./home.css";
 
+function getAssignmentDeadlineClass(assignment) {
+  if (assignment.completed) return "";
+
+  const dueDate = new Date(`${assignment.dueDate}T00:00:00`);
+  if (Number.isNaN(dueDate.getTime())) return "";
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const daysUntilDue = Math.round((dueDate - today) / (24 * 60 * 60 * 1000));
+  if (daysUntilDue < 0) return " overdue";
+  if (daysUntilDue <= 2) return " due-soon";
+  return "";
+}
+
 export function Home({ username }) {
   const [assignments, setAssignments] = useState([]);
   const [completedAssignments, setCompletedAssignments] = useState([]);
@@ -9,6 +23,8 @@ export function Home({ username }) {
   const [className, setClassName] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [filter, setFilter] = useState("All");
+  const [classFilter, setClassFilter] = useState("");
+  const [dueDateOrder, setDueDateOrder] = useState("oldest");
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState({ name: "", className: "", dueDate: "" });
   const [chatStatus, setChatStatus] = useState("connecting");
@@ -235,7 +251,17 @@ export function Home({ username }) {
       : filter === "To do"
         ? assignments
         : [...assignments, ...completedAssignments];
-  const filteredAssignments = listAssignments;
+  const classOptions = [...new Set(
+    [...assignments, ...completedAssignments]
+      .map((assignment) => assignment.className)
+      .filter(Boolean)
+  )].sort((first, second) => first.localeCompare(second));
+  const filteredAssignments = listAssignments
+    .filter((assignment) => !classFilter || assignment.className === classFilter)
+    .sort((first, second) => {
+      const dateComparison = first.dueDate.localeCompare(second.dueDate);
+      return dueDateOrder === "oldest" ? dateComparison : -dateComparison;
+    });
 
   return (
     <main className="dashboard-shell">
@@ -291,12 +317,39 @@ export function Home({ username }) {
               </div>
             </header>
 
+            <div className="dashboard-assignment-filters">
+              <label>
+                <span>Due date</span>
+                <select
+                  aria-label="Sort assignments by due date"
+                  value={dueDateOrder}
+                  onChange={(event) => setDueDateOrder(event.target.value)}
+                >
+                  <option value="oldest">Oldest to newest</option>
+                  <option value="newest">Newest to oldest</option>
+                </select>
+              </label>
+              <label>
+                <span>Class</span>
+                <select
+                  aria-label="Filter assignments by class"
+                  value={classFilter}
+                  onChange={(event) => setClassFilter(event.target.value)}
+                >
+                  <option value="">All classes</option>
+                  {classOptions.map((option) => (
+                    <option key={option} value={option}>{option}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
             <div className="dashboard-assignment-list">
               {filteredAssignments.length === 0 ? (
                 <p className="dashboard-empty">You're caught up. No assignments are listed.</p>
               ) : filteredAssignments.map((assignment) => (
                 <article
-                  className={`dashboard-assignment${assignment.completed ? " completed" : ""}`}
+                  className={`dashboard-assignment${assignment.completed ? " completed" : ""}${getAssignmentDeadlineClass(assignment)}`}
                   key={assignment.id}
                 >
                   {editingId === assignment.id ? (

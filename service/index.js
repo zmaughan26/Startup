@@ -5,6 +5,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const session = require('express-session');
 const { WebSocket, WebSocketServer } = require('ws');
+const ICAL = require('ical.js');
 const {
   ObjectId,
   closeDatabase,
@@ -150,6 +151,64 @@ function establishSession(req, userId) {
   });
 }
 
+function getIcalDateKey(time) {
+  if (!time || !Number.isInteger(time.year) || !Number.isInteger(time.month) || !Number.isInteger(time.day)) {
+    return null;
+  }
+  return `${time.year}-${String(time.month).padStart(2, '0')}-${String(time.day).padStart(2, '0')}`;
+}
+
+async function saveIcalAssignments(database, calendar, userId, feed) {
+  const feedId = feed._id.toHexString();
+  const className = path.basename(feed.name, path.extname(feed.name)).trim() || 'Imported calendar';
+  const assignments = calendar.getAllSubcomponents('vevent').flatMap((component, index) => {
+    const calendarEvent = new ICAL.Event(component);
+    if (calendarEvent.isRecurrenceException()) return [];
+
+    const dueDate = getIcalDateKey(calendarEvent.startDate);
+    if (!dueDate) return [];
+
+    return [{
+      _id: new ObjectId(),
+      userId,
+      name: calendarEvent.summary?.trim() || 'Untitled event',
+      className,
+      dueDate,
+      completed: false,
+      icalFeedId: feedId,
+      icalEventKey: `${index}:${calendarEvent.uid || ''}`,
+    }];
+  });
+
+  if (assignments.length === 0) return [];
+
+  const result = await database.collection('assignments').bulkWrite(
+    assignments.map((assignment) => ({
+      updateOne: {
+        filter: {
+          userId,
+          icalFeedId: feedId,
+          icalEventKey: assignment.icalEventKey,
+        },
+        update: { $setOnInsert: assignment },
+        upsert: true,
+      },
+    })),
+    { ordered: true }
+  );
+
+  return Object.entries(result.upsertedIds || {}).map(([index, inserted]) => {
+    const assignment = assignments[Number(index)];
+    return {
+      name: assignment.name,
+      className: assignment.className,
+      dueDate: assignment.dueDate,
+      completed: assignment.completed,
+      id: inserted.toHexString(),
+    };
+  });
+}
+
 app.post('/api/auth/register', async (req, res) => {
   const { username, password } = req.body;
   if (
@@ -242,6 +301,165 @@ app.get('/api/assignments', requireAuthentication, async (req, res) => {
     })));
   } catch (error) {
     respondWithDatabaseError(res, 'Loading assignments failed', error);
+  }
+});
+
+app.get('/api/ical-feed', requireAuthentication, async (req, res) => {
+  try {
+    const database = await getDatabase();
+    const feeds = await database.collection('icalFeeds')
+      .find(
+        { userId: req.session.userId },
+        { projection: { userId: 0, contentHash: 0 } }
+      )
+      .sort({ createdAt: 1, _id: 1 })
+      .toArray();
+    res.json(feeds.map(({ _id, id, ...feed }) => ({
+      ...feed,
+      id: id || _id.toHexString(),
+    })));
+  } catch (error) {
+    respondWithDatabaseError(res, 'Loading iCalendar feed failed', error);
+  }
+});
+
+app.post(
+  '/api/ical-feed',
+  requireAuthentication,
+  express.text({ type: 'text/calendar', limit: '1mb' }),
+  async (req, res) => {
+    let fileName;
+    try {
+      fileName = decodeURIComponent(req.get('X-Calendar-Filename') || '');
+    } catch {
+      return res.status(400).json({ error: 'Calendar file name is invalid.' });
+    }
+    fileName = path.basename(fileName.replace(/\\/g, '/')).trim();
+    if (
+      !fileName ||
+      fileName.length > 255 ||
+      !fileName.toLowerCase().endsWith('.ics') ||
+      typeof req.body !== 'string' ||
+      !req.body.includes('BEGIN:VCALENDAR') ||
+      !req.body.includes('END:VCALENDAR')
+    ) {
+      return res.status(400).json({ error: 'Choose a valid .ics calendar file.' });
+    }
+
+    let calendar;
+    try {
+      calendar = new ICAL.Component(ICAL.parse(req.body));
+      if (calendar.name !== 'vcalendar' || calendar.getAllSubcomponents('vevent').length === 0) {
+        return res.status(400).json({ error: 'The .ics file must contain at least one calendar event.' });
+      }
+    } catch (error) {
+      console.error('Parsing uploaded iCalendar file failed:', error);
+      return res.status(400).json({ error: 'The .ics file could not be parsed.' });
+    }
+
+    try {
+      const database = await getDatabase();
+      const feeds = database.collection('icalFeeds');
+      const contentHash = crypto.createHash('sha256').update(req.body).digest('hex');
+      let existingFeed = await feeds.findOne({
+        userId: req.session.userId,
+        contentHash,
+      });
+      if (!existingFeed) {
+        existingFeed = await feeds.findOne({
+          userId: req.session.userId,
+          content: req.body,
+        });
+      }
+      if (existingFeed) {
+        if (!existingFeed.contentHash) {
+          await feeds.updateOne(
+            { _id: existingFeed._id, contentHash: { $exists: false } },
+            { $set: { contentHash } }
+          );
+        }
+        const assignments = await saveIcalAssignments(
+          database,
+          calendar,
+          req.session.userId,
+          existingFeed
+        );
+        return res.json({
+          id: existingFeed._id.toHexString(),
+          name: existingFeed.name,
+          duplicate: true,
+          assignments,
+        });
+      }
+
+      const feed = {
+        userId: req.session.userId,
+        name: fileName,
+        content: req.body,
+        contentHash,
+        createdAt: new Date().toISOString(),
+      };
+      const { insertedId } = await feeds.insertOne(feed);
+      const assignments = await saveIcalAssignments(
+        database,
+        calendar,
+        req.session.userId,
+        { ...feed, _id: insertedId }
+      );
+      res.status(201).json({
+        id: insertedId.toHexString(),
+        name: fileName,
+        duplicate: false,
+        assignments,
+      });
+    } catch (error) {
+      if (error.code === 11000) {
+        try {
+          const database = await getDatabase();
+          const existingFeed = await database.collection('icalFeeds').findOne({
+            userId: req.session.userId,
+            contentHash: crypto.createHash('sha256').update(req.body).digest('hex'),
+          });
+          if (existingFeed) {
+            const assignments = await saveIcalAssignments(
+              database,
+              calendar,
+              req.session.userId,
+              existingFeed
+            );
+            return res.json({
+              id: existingFeed._id.toHexString(),
+              name: existingFeed.name,
+              duplicate: true,
+              assignments,
+            });
+          }
+        } catch (lookupError) {
+          return respondWithDatabaseError(res, 'Checking duplicate iCalendar feed failed', lookupError);
+        }
+      }
+      respondWithDatabaseError(res, 'Saving iCalendar feed failed', error);
+    }
+  }
+);
+
+app.delete('/api/ical-feed/:id', requireAuthentication, async (req, res) => {
+  if (!ObjectId.isValid(req.params.id)) {
+    return res.status(404).json({ error: 'iCalendar feed not found.' });
+  }
+
+  try {
+    const database = await getDatabase();
+    const result = await database.collection('icalFeeds').deleteOne({
+      userId: req.session.userId,
+      _id: new ObjectId(req.params.id),
+    });
+    if (result.deletedCount === 0) {
+      return res.status(404).json({ error: 'iCalendar feed not found.' });
+    }
+    res.status(204).end();
+  } catch (error) {
+    respondWithDatabaseError(res, 'Deleting iCalendar feed failed', error);
   }
 });
 

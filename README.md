@@ -122,6 +122,7 @@ For this deliverable I did the following. I checked the box `[x]` and added a de
 
 - [x] I completed the prerequisites for this deliverable (Simon deployed, GitHub link, Git commits)
 - [x] **Stores data in MongoDB** - The backend connects to the `studytrack` MongoDB database. Assignments are persisted per user, including completion status and completion date. MongoDB connection setup and helpers are in `service/database.js`.
+- [x] **Imports iCalendar files** - Users can upload multiple `.ics` files; each calendar event is saved as an assignment, and duplicate uploads do not create duplicate assignments.
 - [x] **Stores credentials in MongoDB** - User accounts are stored in MongoDB; passwords are hashed with BCrypt (`bcryptjs`) before storage. Login sessions are also persisted in MongoDB.
 
 ## 🚀 WebSocket deliverable

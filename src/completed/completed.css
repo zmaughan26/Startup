@@ -3,8 +3,28 @@
 	table-layout: fixed;
 }
 
+.completed-main .completed-table {
+	border-collapse: separate;
+	border-spacing: 0;
+}
+
 .completed-main .responsive-table {
+	max-height: 480px;
 	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+}
+
+.completed-table thead th {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: #e8f0f8;
+}
+
+.completed-main .completed-table thead th {
+	box-shadow: 0 1px 0 #edf0f4;
 }
 
 .completed-table th,
