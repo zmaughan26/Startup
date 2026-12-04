@@ -107,6 +107,25 @@ header hr {
 	transition: background-color 140ms ease, outline-color 140ms ease;
 }
 
+.header-nav .nav-theme-link {
+	display: flex;
+	box-sizing: border-box;
+	flex: 0 0 40px;
+	width: 40px;
+	height: 40px;
+	align-items: center;
+	justify-content: center;
+	padding: 8px;
+	line-height: 1;
+}
+
+.nav-theme-link svg {
+	display: block;
+	width: 20px;
+	height: 20px;
+	fill: currentColor;
+}
+
 .header-nav a:hover,
 .header-nav a:focus-visible {
 	background: color-mix(in srgb, var(--theme-on-primary) 16%, transparent);

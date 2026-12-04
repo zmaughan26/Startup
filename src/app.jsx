@@ -165,7 +165,16 @@ export default function App() {
               )}
               {username && (
                 <li>
-                  <NavLink to="/theme">Theme</NavLink>
+                  <NavLink
+                    className="nav-theme-link"
+                    to="/theme"
+                    aria-label="Theme settings"
+                    title="Theme settings"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path fillRule="evenodd" d="M10 1h4v3.2c.7.2 1.4.5 2 .8l2.3-2.3 3 3L19 8c.4.7.7 1.3.9 2H23v4h-3.1c-.2.7-.5 1.4-.9 2l2.3 2.3-3 3-2.3-2.3c-.6.4-1.3.7-2 .9V23h-4v-3.1c-.7-.2-1.4-.5-2-.9l-2.3 2.3-3-3L5 16c-.4-.6-.7-1.3-.9-2H1v-4h3.1c.2-.7.5-1.4.9-2L2.7 5.7l3-3L8 5c.6-.4 1.3-.7 2-.8V1Zm2 8a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" />
+                    </svg>
+                  </NavLink>
                 </li>
               )}
               {username && (
