@@ -440,8 +440,6 @@ export function Home({ username }) {
           </section>
 
           <aside className="dashboard-add-card">
-            <h2><span aria-hidden="true">＋</span> Plan ahead</h2>
-            <p>Add an assignment to keep it on your radar.</p>
             <form onSubmit={addAssignment}>
               <label htmlFor="dashboard-name">Assignment name *</label>
               <input

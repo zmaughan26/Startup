@@ -7,13 +7,13 @@
 
 .about-main h2 {
 	margin: 0 0 24px;
-	color: #12345a;
+	color: var(--theme-primary-ink);
 	font-size: 1.8rem;
 }
 
 .about-content {
 	width: 58%;
-	color: #334155;
+	color: var(--theme-surface-ink);
 	font-size: 1.05rem;
 	line-height: 1.7;
 }
@@ -40,14 +40,14 @@
 	width: 100%;
 	aspect-ratio: 4 / 3;
 	object-fit: cover;
-	border: 1px solid #d4dce6;
+	border: 1px solid var(--theme-border);
 	border-radius: 6px;
 	box-shadow: 0 8px 20px rgba(20, 42, 68, 0.12);
 }
 
 .about-figure figcaption {
 	margin-top: 9px;
-	color: #52657a;
+	color: var(--theme-surface-muted);
 	font-size: 0.9rem;
 	text-align: center;
 }

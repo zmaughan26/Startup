@@ -20,11 +20,11 @@
 	position: sticky;
 	top: 0;
 	z-index: 2;
-	background: #e8f0f8;
+	background: var(--theme-primary-soft);
 }
 
 .completed-main .completed-table thead th {
-	box-shadow: 0 1px 0 #edf0f4;
+	box-shadow: 0 1px 0 var(--theme-border-soft);
 }
 
 .completed-table th,
@@ -69,15 +69,15 @@
 }
 
 .completed-table tbody tr {
-	background: #f8fafc;
+	background: var(--theme-surface);
 }
 
 .completed-table tbody tr:hover {
-	background: #eef5fb;
+	background: var(--theme-accent-soft);
 }
 
 .completed-table tbody td:first-child {
-	color: #12345a;
+	color: var(--theme-primary-ink);
 	font-weight: 600;
 }
 
@@ -85,8 +85,8 @@
 	display: inline-block;
 	padding: 4px 10px;
 	border-radius: 999px;
-	background: #dbe8f5;
-	color: #12345a;
+	background: var(--theme-accent-soft-strong);
+	color: var(--theme-primary-ink);
 	font-size: 0.88rem;
 	font-weight: 700;
 }
@@ -96,7 +96,7 @@
 	align-items: center;
 	justify-content: center;
 	gap: 8px;
-	color: #12345a;
+	color: var(--theme-primary-ink);
 	font-size: 0.9rem;
 	font-weight: 600;
 	cursor: pointer;
@@ -136,9 +136,9 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		overflow: hidden;
-		border: 1px solid #dbe8f5;
+		border: 1px solid var(--theme-border);
 		border-radius: 14px;
-		background: #fff;
+		background: var(--theme-surface);
 		box-shadow: 0 4px 14px rgba(18, 52, 90, 0.08);
 	}
 
@@ -150,14 +150,14 @@
 		align-items: flex-start;
 		gap: 6px;
 		padding: 13px 15px;
-		border-bottom: 1px solid #e8edf1;
+		border-bottom: 1px solid var(--theme-border-soft);
 		overflow-wrap: anywhere;
-		color: #26384b;
+		color: var(--theme-surface-ink);
 	}
 
 	.completed-table tbody td::before {
 		content: attr(data-label);
-		color: #63758a;
+		color: var(--theme-surface-muted);
 		font-size: 0.72rem;
 		font-weight: 700;
 		letter-spacing: 0.07em;
@@ -170,7 +170,7 @@
 		align-items: center;
 		justify-content: space-between;
 		padding: 12px 15px;
-		background: #eaf2f9;
+		background: var(--theme-accent-soft);
 		white-space: normal;
 	}
 
@@ -184,7 +184,7 @@
 		align-items: center;
 		justify-content: space-between;
 		border-bottom: 0;
-		background: #f8fafc;
+		background: var(--theme-surface);
 		text-align: left;
 	}
 

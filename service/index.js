@@ -16,6 +16,7 @@ const {
 } = require('./database');
 
 const port = process.argv.length > 2 ? process.argv[2] : 4000;
+const THEME_COLOR_KEYS = ['primary', 'accent', 'background', 'surface'];
 const app = express();
 const server = http.createServer(app);
 const webSocketServer = new WebSocketServer({ noServer: true, maxPayload: 4096 });
@@ -279,6 +280,53 @@ app.post('/api/auth/logout', (req, res) => {
 
 app.get('/api/auth/me', requireAuthentication, (req, res) => {
   res.json({ username: req.user.username });
+});
+
+app.get('/api/preferences/theme', requireAuthentication, async (req, res) => {
+  try {
+    const database = await getDatabase();
+    const user = await database.collection('users').findOne(
+      { usernameKey: req.session.userId },
+      { projection: { theme: 1 } }
+    );
+    if (!user) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+    res.json({ theme: user.theme || null });
+  } catch (error) {
+    respondWithDatabaseError(res, 'Loading theme preferences failed', error);
+  }
+});
+
+app.put('/api/preferences/theme', requireAuthentication, async (req, res) => {
+  const submittedTheme = req.body?.theme;
+  if (
+    !submittedTheme ||
+    typeof submittedTheme !== 'object' ||
+    Array.isArray(submittedTheme) ||
+    THEME_COLOR_KEYS.some(
+      (key) => typeof submittedTheme[key] !== 'string' || !/^#[\da-f]{6}$/i.test(submittedTheme[key])
+    )
+  ) {
+    return res.status(400).json({ error: 'Choose a valid six-digit hex value for each theme color.' });
+  }
+
+  const theme = Object.fromEntries(
+    THEME_COLOR_KEYS.map((key) => [key, submittedTheme[key].toLowerCase()])
+  );
+  try {
+    const database = await getDatabase();
+    const result = await database.collection('users').updateOne(
+      { usernameKey: req.session.userId },
+      { $set: { theme } }
+    );
+    if (result.matchedCount !== 1) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+    res.json({ theme });
+  } catch (error) {
+    respondWithDatabaseError(res, 'Saving theme preferences failed', error);
+  }
 });
 
 app.get('/api/assignments', requireAuthentication, async (req, res) => {

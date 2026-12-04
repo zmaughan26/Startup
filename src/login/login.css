@@ -4,7 +4,7 @@
 	padding: 10px 20px;
 	border: 0;
 	border-radius: 8px;
-	color: #fff;
+	color: var(--theme-on-primary);
 	font: inherit;
 	font-weight: 600;
 	cursor: pointer;
@@ -12,19 +12,20 @@
 }
 
 .login-submit {
-	background: #12345a;
+	background: var(--theme-primary);
 }
 
 .login-submit:hover {
-	background: #1b4a78;
+	background: var(--theme-primary-hover);
 }
 
 .login-create {
-	background: #2563a6;
+	background: var(--theme-accent);
+	color: var(--theme-on-accent);
 }
 
 .login-create:hover {
-	background: #1d4f87;
+	background: var(--theme-accent-hover);
 }
 
 .login-button:hover {
@@ -32,11 +33,11 @@
 }
 
 .login-submit:focus-visible {
-	outline: 3px solid #dbe8f5;
+	outline: 3px solid var(--theme-focus);
 	outline-offset: 2px;
 }
 
 .login-create:focus-visible {
-	outline: 3px solid #dbe8f5;
+	outline: 3px solid var(--theme-focus);
 	outline-offset: 2px;
 }

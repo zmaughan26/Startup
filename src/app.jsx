@@ -8,12 +8,19 @@ import { Info } from "./about/about.jsx";
 import { Complete } from "./completed/completed.jsx";
 import { MyAssignments } from "./myassignments/myassignments.jsx";
 import { Home } from "./home/home.jsx";
+import { applyTheme, DEFAULT_THEME, normalizeTheme, ThemeSettings } from "./theme/theme.jsx";
 
 
 export default function App() {
   const [username, setUsername] = useState("");
   const [authError, setAuthError] = useState("");
   const [authReady, setAuthReady] = useState(false);
+  const [theme, setTheme] = useState(DEFAULT_THEME);
+  const [themeLoadError, setThemeLoadError] = useState("");
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     let ignore = false;
@@ -52,6 +59,44 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    let ignore = false;
+    if (!username) {
+      setTheme(DEFAULT_THEME);
+      setThemeLoadError("");
+      return () => {
+        ignore = true;
+      };
+    }
+
+    async function loadTheme() {
+      try {
+        const response = await fetch("/api/preferences/theme");
+        if (!response.ok) {
+          throw new Error(
+            response.status === 404
+              ? "Theme settings are not available on the running backend. Restart or redeploy the service."
+              : "Could not load your saved theme."
+          );
+        }
+        const result = await response.json();
+        if (!ignore) {
+          setTheme(normalizeTheme(result.theme));
+          setThemeLoadError("");
+        }
+      } catch (requestError) {
+        if (!ignore) {
+          setThemeLoadError(requestError.message || "Could not load your saved theme.");
+        }
+      }
+    }
+
+    loadTheme();
+    return () => {
+      ignore = true;
+    };
+  }, [username]);
+
   async function logout() {
     try {
       const response = await fetch("/api/auth/logout", { method: "POST" });
@@ -64,6 +109,28 @@ export default function App() {
     } catch (error) {
       setAuthError(error.message);
     }
+  }
+
+  async function saveTheme(nextTheme) {
+    const response = await fetch("/api/preferences/theme", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme: nextTheme }),
+    });
+    if (!response.headers.get("content-type")?.includes("application/json")) {
+      throw new Error("Theme settings are not available on the running backend. Restart or redeploy the service.");
+    }
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || "Could not save your theme.");
+    }
+    if (!result.theme) {
+      throw new Error("The server returned an invalid theme response.");
+    }
+
+    const savedTheme = normalizeTheme(result.theme);
+    setTheme(savedTheme);
+    setThemeLoadError("");
   }
 
   return (
@@ -98,6 +165,11 @@ export default function App() {
               )}
               {username && (
                 <li>
+                  <NavLink to="/theme">Theme</NavLink>
+                </li>
+              )}
+              {username && (
+                <li>
                   <button className="nav-logout" type="button" onClick={logout}>
                     Log out ({username})
                   </button>
@@ -118,6 +190,16 @@ export default function App() {
               <Route path="/about" element={<Info />} />
               <Route path="/completed" element={<Complete username={username} />} />
               <Route path="/myassignments" element={<MyAssignments />} />
+              <Route
+                path="/theme"
+                element={
+                  <ThemeSettings
+                    theme={theme}
+                    loadError={themeLoadError}
+                    onSave={saveTheme}
+                  />
+                }
+              />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
